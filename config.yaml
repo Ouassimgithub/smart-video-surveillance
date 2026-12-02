@@ -12,7 +12,7 @@ video:
 model:
   name: rtdetr-l.pt              # rtdetr-l.pt | yolov8n.pt | yolov8s.pt
   weights_dir: weights
-  device: cpu                    # cpu | cuda:0
+  device: auto                   # auto (cuda if available, else cpu) | cpu | cuda:0
   conf: 0.4
   iou: 0.5
   imgsz: 640
