@@ -1,11 +1,15 @@
-# Smart video surveillance — example configuration.
+# Smart video surveillance — configuration.
 # Geometry (lines, zones) uses NORMALIZED coordinates in [0, 1]
 # (x = fraction of width, y = fraction of height), so the same config
 # works for any video resolution.
+#
+# An object's position = bottom-center of its box (feet of a person,
+# ground between the wheels of a vehicle).
+# COCO class ids: 0 person, 1 bicycle, 2 car, 3 motorcycle, 5 bus, 7 truck
 
 video:
   source: data/pex1.mp4          # video file path
-  output: outputs/annotated.mp4  # actual name: outputs/<video>_<model>_<track|det>.mp4
+  output_dir: outputs            # results go to outputs/<video>_<model>/
   max_frames: null               # e.g. 300 to process only the start (quick tests)
   resize_width: null             # e.g. 960 to speed up CPU inference
 
@@ -16,8 +20,7 @@ model:
   conf: 0.25                     # low on purpose: ByteTrack uses low-score boxes in its 2nd stage
   iou: 0.5
   imgsz: 640
-  # COCO class ids: 0 person, 1 bicycle, 2 car, 3 motorcycle, 5 bus, 7 truck
-  classes: [0, 1, 2, 3, 5, 7]
+  classes: [0, 1, 2, 3, 5, 7]    # detected AND tracked: persons and vehicles
 
 tracker:                         # ByteTrack (Roboflow `trackers` package)
   lost_track_buffer: 30          # frames a lost track is kept alive (occlusions)
@@ -26,25 +29,26 @@ tracker:                         # ByteTrack (Roboflow `trackers` package)
   minimum_consecutive_frames: 2  # frames before a track gets an ID (removes flicker)
   minimum_iou_threshold: 0.1
 
-# Geometry below is tuned for data/pex1.mp4 (pedestrian crossing, objects move left <-> right).
+# Geometry below is tuned for data/pex1.mp4 (pedestrian crossing).
+# `classes`: which classes this line / zone counts ([] or absent = all tracked classes).
 lines:
-  - name: crossing_line          # vertical line on the unoccluded part of the crosswalk
+  - name: crossing_line          # yellow vertical line on the unoccluded part of the crosswalk
     start: [0.60, 0.45]
     end: [0.60, 0.82]
+    classes: []                  # persons and vehicles
 
 zones:
-  - name: crosswalk
+  - name: crosswalk              # blue zone
     polygon: [[0.20, 0.50], [0.74, 0.50], [0.74, 0.74], [0.20, 0.74]]
-    max_objects: 6               # "zone saturated" alert above this count
+    classes: []                  # persons and vehicles
+    max_objects: 6               # "zone_saturated" alert when MORE than 6 objects are inside
     forbidden: false
-  - name: restricted_sidewalk
+  - name: restricted_sidewalk    # red zone (demo scenario: pedestrians not allowed here)
     polygon: [[0.87, 0.45], [1.00, 0.45], [1.00, 0.68], [0.87, 0.68]]
+    classes: [0]                 # persons only
     max_objects: null
-    forbidden: true              # "intrusion" alert on entry
-    forbidden_classes: [0]       # only persons trigger intrusion (empty = all classes)
+    forbidden: true              # "intrusion" alert when an object of `classes` enters
 
 alerts:
-  cooldown_seconds: 10           # min delay between two identical alerts
-
-database:
-  path: data/events.db
+  saturation_min_seconds: 1.0    # zone must stay above max_objects this long before alerting
+  cooldown_seconds: 10           # then a saturated zone re-alerts at most every 10 s

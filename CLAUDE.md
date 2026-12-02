@@ -110,7 +110,7 @@ Jour 2 :
 
 \- Machine : disque 1 To, 16 Go de RAM, CPU uniquement (pas de GPU NVIDIA).
 
-\- Garder le stockage sous 15 Go : l'archive MOT17 complète (~5,5 Go) est acceptée. N'en extraire que 2 séquences (04 et 08), les convertir en .mp4 dans data/, garder gt.txt, puis supprimer l'archive et les images brutes.
+\- Garder le stockage sous 15 Go : l'archive MOT17 complète (~5,5 Go) est acceptée. N'en extraire que 2 séquences (02 et 04), les convertir en .mp4 dans data/, garder gt.txt, puis supprimer l'archive et les images brutes.
 
 \- Ne pas télécharger COCO ni VisDrone en entier. Pour le benchmark mAP, utiliser coco128 (téléchargement automatique).
 

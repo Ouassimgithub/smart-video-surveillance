@@ -1,11 +1,11 @@
-"""Convert MOT17 sequences to .mp4 directly from the official archive.
+﻿"""Convert MOT17 sequences to .mp4 directly from the official archive.
 
 Frames are streamed out of MOT17.zip (no full extraction), encoded to H.264
 with ffmpeg (browser-playable, needed later by Streamlit), and gt.txt +
 seqinfo.ini are kept. Use --delete-archive to remove the zip afterwards.
 
 Usage:
-    python scripts/prepare_mot17.py --zip data/raw/MOT17.zip --seqs 04 08 --delete-archive
+    python scripts/prepare_mot17.py --zip data/raw/MOT17.zip --seqs 02 04 --delete-archive
 """
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def encode(zf: zipfile.ZipFile, frames: list[str], fps: float, out: Path) -> Non
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--zip", default="data/raw/MOT17.zip")
-    p.add_argument("--seqs", nargs="+", default=["04", "08"])
+    p.add_argument("--seqs", nargs="+", default=["02", "04"])
     p.add_argument("--detector", default="FRCNN", help="variant folder (images are identical)")
     p.add_argument("--out-dir", default="data")
     p.add_argument("--delete-archive", action="store_true")

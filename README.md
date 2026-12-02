@@ -24,6 +24,7 @@ pip install -r requirements.txt
 
 Model weights (`rtdetr-l.pt`, `yolov8n.pt`, ...) are downloaded automatically by Ultralytics into `weights/`
 on first run. They are **not** committed. For an offline demo, run once with internet beforehand.
+`ffmpeg` is recommended (re-encodes the output video to H.264 so it plays in a browser / Streamlit).
 
 ## Data
 
@@ -31,56 +32,87 @@ Videos go into `data/` (not committed).
 
 - **Test videos**: short royalty-free street clips from [Pexels](https://www.pexels.com/search/videos/street%20traffic/)
   saved as `data/pex1.mp4`, `data/pex2.mp4`, `data/pex3.mp4`.
-- **MOT17** (sequences 04 and 08, with `gt.txt`): download `MOT17.zip` from
+- **MOT17** (sequences 02 and 04, with `gt.txt`, pedestrians only): download `MOT17.zip` from
   [motchallenge.net/data/MOT17](https://motchallenge.net/data/MOT17/), then
-  `python scripts/prepare_mot17.py --zip data/raw/MOT17.zip --seqs 04 08 --delete-archive`
-  (frames streamed from the zip -> H.264 `data/MOT17-04.mp4`, `data/gt/MOT17-04/gt.txt`; archive deleted).
+  `python scripts/prepare_mot17.py --zip data/raw/MOT17.zip --seqs 02 04 --delete-archive`
+  (frames streamed from the zip -> H.264 `data/MOT17-02.mp4`, `data/gt/MOT17-02/gt.txt`; archive deleted).
 
-## Detection, tracking and counting on a video
+## How it works
 
-```bash
-# full pipeline: detection + ByteTrack + line/zone counting (YOLOv8n, fast on CPU)
-python scripts/run_video.py --source data/pex1.mp4 --model yolov8n.pt
-# RT-DETR-L (default model in config.yaml, slow on CPU: limit frames)
-python scripts/run_video.py --source data/pex1.mp4 --max-frames 50
-# detection only (no tracking / counting)
-python scripts/run_video.py --source data/pex1.mp4 --model yolov8n.pt --no-track --max-frames 100
-# options: --device auto|cpu|cuda:0  --imgsz 640  --resize-width 960  --show  --output path.mp4
+For every frame:
+
+1. **Detect** — the model (RT-DETR or YOLOv8) finds persons and vehicles (boxes).
+2. **Track** — ByteTrack links boxes from frame to frame and gives each object a stable ID (`#44 person`).
+3. **Count** — thanks to the ID, each object is counted **once** (otherwise a car visible 2 s = 50 counts).
+   The position of an object is the **bottom-center of its box** (feet of a person, ground under a vehicle).
+   - *Line*: counts objects whose position crosses the line, per direction (`left->right`, `right->left`).
+   - *Zone*: `inside now` = objects in the polygon on this frame; `entered total` = number of different
+     objects that entered since the start (leaving and coming back counts once).
+4. **Alerts**
+   - `zone_saturated`: a zone with `max_objects` holds more objects than allowed for at least
+     `saturation_min_seconds` (1 s); then at most one alert every `cooldown_seconds` (10 s).
+   - `intrusion`: an object of the zone's `classes` enters a zone marked `forbidden` (one alert per object).
+5. **Log** — every line crossing, zone entry and alert is written to SQLite.
+
+Lines, zones, classes and thresholds are set in `config.yaml` with normalized coordinates (0..1).
+The provided geometry is tuned for `pex1.mp4`: yellow line on the crosswalk, blue zone `crosswalk`
+(saturation above 6 objects), red zone `restricted_sidewalk` (demo scenario: persons not allowed).
+
+### On-screen panel (top-left)
+
+```
+Model yolov8n | 8.3 FPS | objects tracked now: 11          model, speed, objects followed on this frame
+Line 'crossing_line' crossings: left->right 1 | right->left 2
+Zone 'crosswalk' [max 6]: inside now 6 | entered total 10
+Zone 'restricted_sidewalk' [FORBIDDEN]: inside now 0 | entered total 1
+Alerts: zone_saturated 1, intrusion 1                       alerts raised since the start
 ```
 
-The annotated video is written to `outputs/<video>_<model>_<track|det>.mp4` (open it with VLC). It shows
-boxes with track IDs, trajectories, the counting line (in/out), the zones (blue = normal, red = forbidden)
-and a live counter panel. The script prints a summary at the end.
+New alerts are shown for 3 s in a red banner (bottom-left). A saturated zone turns orange.
 
-**How counting works**
-- *Line*: an object is counted when the bottom-center of its box (feet / wheels) crosses the line;
-  direction gives `in` / `out`, per class.
-- *Zone*: an object is inside when its bottom-center is in the polygon. The zone reports its current
-  occupancy, its max simultaneous occupancy and the number of unique track IDs that entered it.
-- Lines and zones are defined in `config.yaml` with normalized coordinates (0..1), so they work at any
-  resolution. The provided geometry is tuned for `pex1.mp4`.
+## Run the pipeline
 
-Result on `pex1.mp4` (936 frames, YOLOv8n, CPU):
+```bash
+# YOLOv8n (fast on CPU, ~3 min for pex1)
+python run_pipeline.py --source data/pex1.mp4 --model yolov8n.pt
+# RT-DETR-L (default model in config.yaml, slow on CPU: limit frames)
+python run_pipeline.py --source data/pex1.mp4 --max-frames 50
+# options: --device auto|cpu|cuda:0  --imgsz 640  --resize-width 960  --max-frames N  --show
+```
+
+Outputs go to `outputs/<video>_<model>/`:
+
+| File | Content |
+|---|---|
+| `annotated.mp4` | H.264 video: boxes + IDs, trajectories, line, zones, panel, alert banner |
+| `events.db` | SQLite: `runs` (one row per run), `events` (line crossings, zone entries), `alerts` |
+| `metrics.json` | speed (ms/frame, FPS) and final counts |
+
+### Results on `pex1.mp4` (936 frames, 1920x1080, YOLOv8n, CPU)
 
 | Metric | Value |
 |---|---|
-| Pipeline speed | 163.5 ms/frame (6.11 FPS), 4.89 FPS end-to-end |
-| Unique track IDs | 59 (52 person, 7 car) |
-| `crossing_line` | in 4, out 4 (person) |
-| `crosswalk` zone | 40 unique entries (39 person, 1 car), max 9 simultaneous |
-| `restricted_sidewalk` zone | 5 unique entries (person), max 2 simultaneous |
+| Speed | 123.5 ms/frame (8.09 FPS pipeline), 6.28 FPS end-to-end |
+| Unique objects (track IDs) | 59 (52 person, 7 car) |
+| `crossing_line` | left->right 4, right->left 4 (persons) |
+| `crosswalk` zone | 40 entered (39 person, 1 car), max 9 inside at once |
+| `restricted_sidewalk` zone (persons only) | 5 entered, max 2 inside at once |
+| Alerts | 2 `zone_saturated` (5.76 s, 25.76 s), 5 `intrusion` |
+| SQLite rows | 53 events (8 line crossings, 45 zone entries), 7 alerts |
 
-Sanity check: an independent trajectory-based count finds 5 tracks whose ground point lies on both sides
-of the line, versus 8 LineZone crossings. A track jittering on the line can be counted in both directions.
+Sanity check on the line: an independent trajectory-based count finds 5 tracks whose ground point lies on
+both sides of the line, versus 8 crossings counted. A track jittering on the line can be counted in both
+directions.
 
 ### Detection speed
 
-Measured on the development machine (CPU only, 2 physical cores / 4 threads, `pex1.mp4` 1920x1080, first 100 frames, imgsz 640, detection only):
+Measured on the development machine (CPU only, 2 physical cores / 4 threads, `pex1.mp4` 1920x1080,
+first 100 frames, imgsz 640, detection only):
 
-| Model | Mean inference | Model FPS | End-to-end FPS |
-|---|---|---|---|
-| RT-DETR-L | 3989 ms | 0.25 | 0.24 |
-| YOLOv8n | 187 ms | 5.35 | 3.97 |
+| Model | Mean inference | Model FPS |
+|---|---|---|
+| RT-DETR-L | 3989 ms | 0.25 |
+| YOLOv8n | 187 ms | 5.35 |
 
 RT-DETR-L is too heavy for real-time on this CPU: use YOLOv8n for live CPU demos, and RT-DETR on GPU
 (Colab/Kaggle) for pre-computed results.
@@ -88,14 +120,15 @@ RT-DETR-L is too heavy for real-time on this CPU: use YOLOv8n for live CPU demos
 ## Project structure
 
 ```
-config.yaml           configuration (model, thresholds, lines, zones, alerts)
-src/config.py         config loading, normalized -> pixel geometry
-src/detector.py       RT-DETR / YOLOv8 detection (Ultralytics -> supervision)
-src/tracker.py        ByteTrack (Roboflow `trackers` package)
-src/counter.py        line and zone counting
-src/pipeline.py       per-frame pipeline: detect -> track -> count -> annotate
-src/alerts.py         alerts
-src/database.py       SQLite event log
-app.py                Streamlit dashboard
-scripts/run_video.py  CLI pipeline: video -> annotated video
+config.yaml              configuration (model, tracker, lines, zones, alerts)
+run_pipeline.py          headless pipeline: video -> annotated video + SQLite + metrics JSON
+app.py                   Streamlit dashboard
+src/config.py            config loading, normalized -> pixel geometry
+src/detector.py          RT-DETR / YOLOv8 detection (Ultralytics -> supervision)
+src/tracker.py           ByteTrack (Roboflow `trackers` package)
+src/counter.py           line and zone counting
+src/alerts.py            saturation and intrusion alerts
+src/database.py          SQLite event log
+src/pipeline.py          per-frame pipeline: detect -> track -> count -> alerts -> annotate
+scripts/prepare_mot17.py MOT17 sequences -> mp4 + gt.txt
 ```
