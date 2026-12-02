@@ -4,6 +4,8 @@ torchvision>=0.17
 
 ultralytics>=8.3.0
 supervision>=0.25.0
+trackers>=2.7          # ByteTrack (moved out of supervision)
+lap>=0.5.12            # linear assignment, required by Ultralytics
 opencv-python>=4.9
 numpy>=1.26
 pyyaml>=6.0

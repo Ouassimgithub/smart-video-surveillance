@@ -4,8 +4,8 @@
 # works for any video resolution.
 
 video:
-  source: data/test.mp4          # file path, or 0 for webcam
-  output: outputs/annotated.mp4
+  source: data/pex1.mp4          # video file path
+  output: outputs/annotated.mp4  # actual name: outputs/<video>_<model>_<track|det>.mp4
   max_frames: null               # e.g. 300 to process only the start (quick tests)
   resize_width: null             # e.g. 960 to speed up CPU inference
 
@@ -13,33 +13,35 @@ model:
   name: rtdetr-l.pt              # rtdetr-l.pt | yolov8n.pt | yolov8s.pt
   weights_dir: weights
   device: auto                   # auto (cuda if available, else cpu) | cpu | cuda:0
-  conf: 0.4
+  conf: 0.25                     # low on purpose: ByteTrack uses low-score boxes in its 2nd stage
   iou: 0.5
   imgsz: 640
   # COCO class ids: 0 person, 1 bicycle, 2 car, 3 motorcycle, 5 bus, 7 truck
   classes: [0, 1, 2, 3, 5, 7]
 
-tracker:                         # ByteTrack (supervision)
-  track_activation_threshold: 0.25
-  lost_track_buffer: 30
-  minimum_matching_threshold: 0.8
-  minimum_consecutive_frames: 1
+tracker:                         # ByteTrack (Roboflow `trackers` package)
+  lost_track_buffer: 30          # frames a lost track is kept alive (occlusions)
+  track_activation_threshold: 0.5  # min confidence to start a new track
+  high_conf_det_threshold: 0.5   # 1st association stage; lower scores go to the 2nd stage
+  minimum_consecutive_frames: 2  # frames before a track gets an ID (removes flicker)
+  minimum_iou_threshold: 0.1
 
+# Geometry below is tuned for data/pex1.mp4 (pedestrian crossing, objects move left <-> right).
 lines:
-  - name: line_main
-    start: [0.05, 0.60]
-    end: [0.95, 0.60]
+  - name: crossing_line          # vertical line on the unoccluded part of the crosswalk
+    start: [0.60, 0.45]
+    end: [0.60, 0.82]
 
 zones:
-  - name: zone_center
-    polygon: [[0.30, 0.40], [0.70, 0.40], [0.70, 0.90], [0.30, 0.90]]
-    max_objects: 5               # "zone saturated" alert above this count
+  - name: crosswalk
+    polygon: [[0.20, 0.50], [0.74, 0.50], [0.74, 0.74], [0.20, 0.74]]
+    max_objects: 6               # "zone saturated" alert above this count
     forbidden: false
-  - name: zone_restricted
-    polygon: [[0.75, 0.20], [0.98, 0.20], [0.98, 0.55], [0.75, 0.55]]
+  - name: restricted_sidewalk
+    polygon: [[0.87, 0.45], [1.00, 0.45], [1.00, 0.68], [0.87, 0.68]]
     max_objects: null
-    forbidden: true              # "intrusion" alert on any entry
-    forbidden_classes: [0]       # only persons trigger intrusion (empty = all)
+    forbidden: true              # "intrusion" alert on entry
+    forbidden_classes: [0]       # only persons trigger intrusion (empty = all classes)
 
 alerts:
   cooldown_seconds: 10           # min delay between two identical alerts
