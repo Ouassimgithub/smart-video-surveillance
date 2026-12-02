@@ -1,0 +1,38 @@
+# Data, weights, media (never committed — see README for download instructions)
+data/
+weights/
+outputs/
+*.pt
+*.pth
+*.onnx
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.zip
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Secrets
+.env
+.env.*
+
+# Ultralytics / misc
+runs/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

@@ -1,0 +1,48 @@
+# Smart video surveillance — example configuration.
+# Geometry (lines, zones) uses NORMALIZED coordinates in [0, 1]
+# (x = fraction of width, y = fraction of height), so the same config
+# works for any video resolution.
+
+video:
+  source: data/test.mp4          # file path, or 0 for webcam
+  output: outputs/annotated.mp4
+  max_frames: null               # e.g. 300 to process only the start (quick tests)
+  resize_width: null             # e.g. 960 to speed up CPU inference
+
+model:
+  name: rtdetr-l.pt              # rtdetr-l.pt | yolov8n.pt | yolov8s.pt
+  weights_dir: weights
+  device: cpu                    # cpu | cuda:0
+  conf: 0.4
+  iou: 0.5
+  imgsz: 640
+  # COCO class ids: 0 person, 1 bicycle, 2 car, 3 motorcycle, 5 bus, 7 truck
+  classes: [0, 1, 2, 3, 5, 7]
+
+tracker:                         # ByteTrack (supervision)
+  track_activation_threshold: 0.25
+  lost_track_buffer: 30
+  minimum_matching_threshold: 0.8
+  minimum_consecutive_frames: 1
+
+lines:
+  - name: line_main
+    start: [0.05, 0.60]
+    end: [0.95, 0.60]
+
+zones:
+  - name: zone_center
+    polygon: [[0.30, 0.40], [0.70, 0.40], [0.70, 0.90], [0.30, 0.90]]
+    max_objects: 5               # "zone saturated" alert above this count
+    forbidden: false
+  - name: zone_restricted
+    polygon: [[0.75, 0.20], [0.98, 0.20], [0.98, 0.55], [0.75, 0.55]]
+    max_objects: null
+    forbidden: true              # "intrusion" alert on any entry
+    forbidden_classes: [0]       # only persons trigger intrusion (empty = all)
+
+alerts:
+  cooldown_seconds: 10           # min delay between two identical alerts
+
+database:
+  path: data/events.db

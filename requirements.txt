@@ -1,0 +1,11 @@
+# PyTorch: install the CPU build first (see README), GPU build optional.
+torch>=2.2
+torchvision>=0.17
+
+ultralytics>=8.3.0
+supervision>=0.25.0
+opencv-python>=4.9
+numpy>=1.26
+pyyaml>=6.0
+pandas>=2.0
+streamlit>=1.35
