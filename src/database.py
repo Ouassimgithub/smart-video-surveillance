@@ -62,7 +62,10 @@ class EventDB:
     def __init__(self, path: str | Path, commit_every: int = 25):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(self.path, check_same_thread=False)
+        # timeout: wait for another writer (e.g. a second dashboard tab) instead of failing;
+        # WAL: readers (dashboard) never block the writer and vice versa.
+        self.conn = sqlite3.connect(self.path, check_same_thread=False, timeout=10)
+        self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.executescript(SCHEMA)
         self.conn.commit()
         self.commit_every = commit_every

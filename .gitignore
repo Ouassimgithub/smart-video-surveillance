@@ -36,3 +36,6 @@ runs/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# Local Claude Code launch config
+.claude/

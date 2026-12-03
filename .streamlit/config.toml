@@ -1,0 +1,6 @@
+[browser]
+# No telemetry: the demo must not depend on internet.
+gatherUsageStats = false
+
+[server]
+headless = true

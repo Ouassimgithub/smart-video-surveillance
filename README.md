@@ -104,6 +104,26 @@ Sanity check on the line: an independent trajectory-based count finds 5 tracks w
 both sides of the line, versus 8 crossings counted. A track jittering on the line can be counted in both
 directions.
 
+## Dashboard (Streamlit)
+
+```bash
+streamlit run app.py        # then open http://localhost:8501
+```
+
+The sidebar has a **Mode** selector that can be changed at any time, without restarting the app:
+
+| Mode | What it does |
+|---|---|
+| **Direct** | Processes the selected video frame by frame with the chosen model (YOLOv8n by default) and updates the annotated frame, counters, a live chart (zone occupancy, line crossings) and the alert history in real time. Buttons: ▶ Démarrer, ⏸ Pause, ⟲ Recommencer. The header shows the active mode and the FPS (total and computation only). Events are logged to `outputs/live/<video>_<model>/events.db`. Switching to Pré-calculé and back resumes where it stopped. |
+| **Pré-calculé** | Reads `outputs/<video>_<model>/` produced by `run_pipeline.py` (annotated video, `metrics.json`, `events.db`): video player, final counters, cumulative counts over time, alert history. No computation. If the folder is missing, the page shows the command to generate it (no automatic switch). |
+
+For the demo, use **Pré-calculé** (smooth video, works offline) and show **Direct** to prove the pipeline
+runs live. Streamlit telemetry is disabled in `.streamlit/config.toml` (no internet needed).
+
+Live speed on the development machine (pex1, 960 px wide, YOLOv8n, CPU shared with the browser and other
+processes): 1.4–2.7 FPS computation, about 1.1 FPS displayed. The CLI pipeline reached 8.1 FPS at 1920 px
+on the same machine when it was otherwise idle, so live speed mostly depends on CPU load.
+
 ### Detection speed
 
 Measured on the development machine (CPU only, 2 physical cores / 4 threads, `pex1.mp4` 1920x1080,
