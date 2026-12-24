@@ -94,13 +94,13 @@ Outputs go to `outputs/<video>_<model>/`:
 
 | Metric | Value |
 |---|---|
-| Speed | 123.5 ms/frame (8.09 FPS pipeline), 6.28 FPS end-to-end |
+| Speed | 8.09 FPS on an idle machine, 2.26 FPS when other programs use the CPU (pipeline only) |
 | Unique objects (track IDs) | 59 (52 person, 7 car) |
 | `crossing_line` | left->right 3, right->left 3 (5 persons, one of them made a round trip) |
-| `crosswalk` zone | 40 entered (39 person, 1 car), max 9 inside at once |
+| `crosswalk` zone | 39 persons entered, max 9 inside at once |
 | `restricted_sidewalk` zone (persons only) | 5 entered, max 2 inside at once |
 | Alerts | 2 `zone_saturated` (5.76 s, 25.76 s), 5 `intrusion` |
-| SQLite rows | 53 events (8 line crossings, 45 zone entries), 7 alerts |
+| SQLite rows | 50 events (6 line crossings, 44 zone entries), 7 alerts |
 
 ## Validation against the MOT17 ground truth (persons)
 
