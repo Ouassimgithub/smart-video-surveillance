@@ -29,6 +29,10 @@ tracker:                         # ByteTrack (Roboflow `trackers` package)
   minimum_consecutive_frames: 2  # frames before a track gets an ID (removes flicker)
   minimum_iou_threshold: 0.1
 
+counting:
+  min_crossing_frames: 5         # an object must stay this many frames on the other side of a line
+                                 # to be counted (ignores objects hesitating on the line)
+
 # Geometry below is tuned for data/pex1.mp4 (pedestrian crossing).
 # `classes`: which classes this line / zone counts ([] or absent = all tracked classes).
 lines:
@@ -40,8 +44,8 @@ lines:
 zones:
   - name: crosswalk              # blue zone
     polygon: [[0.20, 0.50], [0.74, 0.50], [0.74, 0.74], [0.20, 0.74]]
-    classes: []                  # persons and vehicles
-    max_objects: 6               # "zone_saturated" alert when MORE than 6 objects are inside
+    classes: [0]                 # persons only
+    max_objects: 6               # "zone_saturated" alert when MORE than 6 persons are inside
     forbidden: false
   - name: restricted_sidewalk    # red zone (demo scenario: pedestrians not allowed here)
     polygon: [[0.87, 0.45], [1.00, 0.45], [1.00, 0.68], [0.87, 0.68]]

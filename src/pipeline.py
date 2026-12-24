@@ -48,7 +48,7 @@ class SurveillancePipeline:
 
         self.lines = [
             LineCounter(l["name"], *to_pixels([l["start"], l["end"]], width, height),
-                        classes=l.get("classes"))
+                        classes=l.get("classes"), **(cfg.get("counting") or {}))
             for l in cfg.get("lines", []) or []
         ]
         self.zones = [

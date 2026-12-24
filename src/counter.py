@@ -33,16 +33,22 @@ def line_direction_labels(start, end) -> tuple[str, str]:
 
 
 class LineCounter:
-    """Counts tracked objects whose ground point crosses a virtual line, per direction and class."""
+    """Counts tracked objects whose ground point crosses a virtual line, per direction and class.
+
+    A crossing is confirmed only after the object stayed ``min_crossing_frames`` consecutive
+    frames on the new side: boxes shake by a few pixels, so an object walking along or
+    stopping on the line would otherwise be counted several times.
+    """
 
     def __init__(self, name: str, start: np.ndarray, end: np.ndarray,
-                 classes: list[int] | None = None):
+                 classes: list[int] | None = None, min_crossing_frames: int = 5):
         self.name = name
         self.start = tuple(int(v) for v in start)
         self.end = tuple(int(v) for v in end)
         self.classes = classes or []
         self.zone = sv.LineZone(start=sv.Point(*self.start), end=sv.Point(*self.end),
-                                triggering_anchors=(sv.Position.BOTTOM_CENTER,))
+                                triggering_anchors=(sv.Position.BOTTOM_CENTER,),
+                                minimum_crossing_threshold=min_crossing_frames)
         self.dir_in, self.dir_out = line_direction_labels(self.start, self.end)
         self.by_direction: dict[str, Counter] = {self.dir_in: Counter(), self.dir_out: Counter()}
 

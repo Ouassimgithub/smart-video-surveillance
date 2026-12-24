@@ -46,6 +46,8 @@ For every frame:
 3. **Count** — thanks to the ID, each object is counted **once** (otherwise a car visible 2 s = 50 counts).
    The position of an object is the **bottom-center of its box** (feet of a person, ground under a vehicle).
    - *Line*: counts objects whose position crosses the line, per direction (`left->right`, `right->left`).
+     A crossing is confirmed after `min_crossing_frames` (5) consecutive frames on the other side, so an
+     object hesitating on the line is not counted several times.
    - *Zone*: `inside now` = objects in the polygon on this frame; `entered total` = number of different
      objects that entered since the start (leaving and coming back counts once).
 4. **Alerts**
@@ -56,7 +58,7 @@ For every frame:
 
 Lines, zones, classes and thresholds are set in `config.yaml` with normalized coordinates (0..1).
 The provided geometry is tuned for `pex1.mp4`: yellow line on the crosswalk, blue zone `crosswalk`
-(saturation above 6 objects), red zone `restricted_sidewalk` (demo scenario: persons not allowed).
+(saturation above 6 persons), red zone `restricted_sidewalk` (demo scenario: persons not allowed).
 
 ### On-screen panel (top-left)
 
@@ -94,15 +96,45 @@ Outputs go to `outputs/<video>_<model>/`:
 |---|---|
 | Speed | 123.5 ms/frame (8.09 FPS pipeline), 6.28 FPS end-to-end |
 | Unique objects (track IDs) | 59 (52 person, 7 car) |
-| `crossing_line` | left->right 4, right->left 4 (persons) |
+| `crossing_line` | left->right 3, right->left 3 (5 persons, one of them made a round trip) |
 | `crosswalk` zone | 40 entered (39 person, 1 car), max 9 inside at once |
 | `restricted_sidewalk` zone (persons only) | 5 entered, max 2 inside at once |
 | Alerts | 2 `zone_saturated` (5.76 s, 25.76 s), 5 `intrusion` |
 | SQLite rows | 53 events (8 line crossings, 45 zone entries), 7 alerts |
 
-Sanity check on the line: an independent trajectory-based count finds 5 tracks whose ground point lies on
-both sides of the line, versus 8 crossings counted. A track jittering on the line can be counted in both
-directions.
+## Validation against the MOT17 ground truth (persons)
+
+MOT17-04 is a public benchmark video where every person is annotated on every frame. The annotated boxes and
+our tracked boxes go through the **same counting code**, and each crossing is matched one by one (same line,
+same direction, within 1 s and 100 px). Three lines were fixed before looking at any score.
+
+```bash
+python scripts/cache_detections.py --source data/mot17-04.mp4 --model yolov8n.pt   # slow: runs the model once
+python scripts/evaluate_mot17.py --seq mot17-04 --gt data/gt/gt-04.txt --config configs/mot17-04.yaml
+```
+
+Result with YOLOv8n, imgsz 640, 1050 frames (`results/mot17-04_yolov8n_640.json`):
+
+| Counting | Truth | Ours |
+|---|---|---|
+| Line crossings (3 lines) | 39 | 41, of which 36 correct (3 missed, 5 wrong) |
+| `roadway` zone, persons inside (mean) | 1.5 | 1.5 (mean error 0.04) |
+| `walkway` zone, persons inside (mean) | 7.5 | 4.3 (mean error 3.28) |
+
+| Tracking (MOT17 protocol) | MOTA | IDF1 | HOTA | Recall | Precision | ID switches |
+|---|---|---|---|---|---|---|
+| YOLOv8n + ByteTrack | 34.8 | 48.7 | 40.5 | 36.8 % | 94.9 % | 36 |
+
+Reading: what is detected is almost always a real person (precision), but the small YOLOv8n model misses many
+distant or hidden persons (recall). Counting is reliable where people are close and visible, and
+underestimates dense or partly hidden areas. MOT17 validates persons only: its vehicles here are all parked.
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest tests      # counting and alert rules, no model or video needed
+```
 
 ## Dashboard (Streamlit)
 
@@ -155,4 +187,8 @@ src/alerts.py            saturation and intrusion alerts
 src/database.py          SQLite event log
 src/pipeline.py          per-frame pipeline: detect -> track -> count -> alerts -> annotate
 scripts/prepare_mot17.py MOT17 sequences -> mp4 + gt.txt
+scripts/cache_detections.py  run the model once on a video, save raw detections
+scripts/evaluate_mot17.py    tracking and counting scores against the MOT17 ground truth
+configs/mot17-04.yaml    lines and zones for MOT17-04
+tests/                   counting and alert rules
 ```
