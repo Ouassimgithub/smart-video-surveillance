@@ -23,8 +23,9 @@ import streamlit as st
 
 from src.config import load_config, resolve_path
 from src.database import EventDB, read_table
-from src.detector import Detector
-from src.pipeline import SurveillancePipeline
+
+# src.detector and src.pipeline (PyTorch, Ultralytics) are slow to import: they are loaded
+# only when the user starts Direct mode, so the page and Pré-calculé open quickly.
 
 st.set_page_config(page_title="Smart Video Surveillance", page_icon="🎥", layout="wide")
 
@@ -39,9 +40,11 @@ LIVE_MODELS = ["yolov8n.pt", "yolov8s.pt", "rtdetr-l.pt"]
 
 
 # --------------------------------------------------------------------------- helpers
-@st.cache_resource(show_spinner="Chargement du modèle…")
-def get_detector(name: str, device: str, imgsz: int) -> Detector:
+@st.cache_resource(show_spinner=False)
+def get_detector(name: str, device: str, imgsz: int):
     """Loaded once per (model, device, imgsz) and shared across reruns."""
+    from src.detector import Detector
+
     cfg = copy.deepcopy(CFG)
     cfg["model"].update(name=name, device=device, imgsz=imgsz)
     det = Detector.from_config(cfg)
@@ -92,6 +95,9 @@ def close_live() -> None:
 
 
 def open_live(video: Path, model: str, resize_width: int | None) -> dict:
+    """Load the model (first time only) and open the video. Called on Démarrer only."""
+    from src.pipeline import SurveillancePipeline
+
     cap = cv2.VideoCapture(str(video))
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
@@ -113,7 +119,7 @@ st.session_state.setdefault("running", False)
 st.session_state.setdefault("live", None)
 
 st.sidebar.title("🎥 Surveillance")
-mode = st.sidebar.radio("Mode", ["Direct", "Pré-calculé"], key="mode")
+mode = st.sidebar.radio("Mode", ["Direct", "Pré-calculé"], index=1, key="mode")
 
 videos = sorted(DATA_DIR.glob("*.mp4"))
 if not videos:
@@ -193,20 +199,29 @@ def direct_mode() -> None:
     resize_width = None if resize == "originale" else int(resize)
 
     live = st.session_state.live
-    if live is None or live["key"] != (str(video), model, resize_width):
+    if live is not None and live["key"] != (str(video), model, resize_width):
         close_live()
         st.session_state.running = False
-        live = st.session_state.live = open_live(video, model, resize_width)
+        live = None
 
     b1, b2 = st.sidebar.columns(2)
-    if b1.button("▶ Démarrer", help="Démarrer / reprendre", width="stretch", disabled=live["done"]):
+    if b1.button("▶ Démarrer", help="Démarrer / reprendre", width="stretch",
+                 disabled=live is not None and live["done"]):
+        if live is None:
+            with st.spinner(f"Chargement du modèle {model} (une seule fois, plus long si le PC est chargé)…"):
+                live = st.session_state.live = open_live(video, model, resize_width)
         st.session_state.running = True
     if b2.button("⏸ Pause", width="stretch"):
         st.session_state.running = False
     if st.sidebar.button("⟲ Recommencer", help="Remet la vidéo et les compteurs à zéro", width="stretch"):
         close_live()
-        live = st.session_state.live = open_live(video, model, resize_width)
         st.session_state.running = False
+        st.rerun()  # redraw the buttons (Démarrer is disabled at the end of a video)
+
+    if live is None:  # nothing started yet: no model loaded
+        st.title("Mode actif : Direct")
+        st.info("Appuie sur « ▶ Démarrer » (barre latérale) pour charger le modèle et lancer le traitement.")
+        return
 
     title = st.empty()
     progress = st.progress(0.0)

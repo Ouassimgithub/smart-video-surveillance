@@ -117,6 +117,10 @@ The sidebar has a **Mode** selector that can be changed at any time, without res
 | **Direct** | Processes the selected video frame by frame with the chosen model (YOLOv8n by default) and updates the annotated frame, counters, a live chart (zone occupancy, line crossings) and the alert history in real time. Buttons: ▶ Démarrer, ⏸ Pause, ⟲ Recommencer. The header shows the active mode and the FPS (total and computation only). Events are logged to `outputs/live/<video>_<model>/events.db`. Switching to Pré-calculé and back resumes where it stopped. |
 | **Pré-calculé** | Reads `outputs/<video>_<model>/` produced by `run_pipeline.py` (annotated video, `metrics.json`, `events.db`): video player, final counters, cumulative counts over time, alert history. No computation. If the folder is missing, the page shows the command to generate it (no automatic switch). |
 
+The app opens in **Pré-calculé**. The detection model is loaded only when you press ▶ Démarrer in Direct mode
+(once per model, then kept in memory). On a busy CPU this first load can take 1-2 minutes: before a demo,
+close other programs and press ▶ Démarrer once in advance.
+
 For the demo, use **Pré-calculé** (smooth video, works offline) and show **Direct** to prove the pipeline
 runs live. Streamlit telemetry is disabled in `.streamlit/config.toml` (no internet needed).
 

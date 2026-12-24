@@ -132,7 +132,7 @@ Jour 2 :
 
 \- Aucune dépendance à internet ni à Colab pendant la démo.
 
-
+- Chaque zone et chaque ligne de config.yaml a sa propre liste "classes" : les compteurs et alertes ne comptent que ces classes. La vérité terrain MOT17 ne valide que les personnes.
 
 \# Premier pas
 
