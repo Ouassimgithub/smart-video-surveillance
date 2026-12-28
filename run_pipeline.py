@@ -23,7 +23,7 @@ from pathlib import Path
 
 import cv2
 
-from src.config import load_config, resolve_path
+from src.config import config_path_for, load_config, resolve_path
 from src.database import EventDB
 from src.detector import Detector
 from src.pipeline import SurveillancePipeline
@@ -31,7 +31,7 @@ from src.pipeline import SurveillancePipeline
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Detection + tracking + counting + alerts on a video")
-    p.add_argument("--config", default="config.yaml")
+    p.add_argument("--config", help="default: configs/<video name>.yaml if it exists, else config.yaml")
     p.add_argument("--source", help="input video (overrides config)")
     p.add_argument("--output-dir", help="parent folder for results (default from config)")
     p.add_argument("--model", help="weights name, e.g. rtdetr-l.pt or yolov8n.pt")
@@ -54,6 +54,8 @@ def to_h264(src: Path, dst: Path) -> bool:
 
 def main() -> None:
     args = parse_args()
+    args.config = args.config or (config_path_for(args.source) if args.source else "config.yaml")
+    print(f"Config : {args.config}")
     cfg = load_config(args.config)
     for key, val in (("name", args.model), ("device", args.device), ("imgsz", args.imgsz)):
         if val:
@@ -153,7 +155,7 @@ def main() -> None:
           f" {n / elapsed:.2f} FPS end-to-end)")
     print(f"Unique objects   : {stats['unique_tracks']} {stats['unique_tracks_by_class']}")
     for name, s in stats["lines"].items():
-        dirs = [k for k in s if "->" in k]
+        dirs = [k for k in s if k not in ("total", "by_class")]
         print(f"Line {name:<20}: " + " | ".join(f"{d} {s[d]}" for d in dirs) + f"  by class {s['by_class']}")
     for name, s in stats["zones"].items():
         print(f"Zone {name:<20}: entered total {s['entered_total']} {s['entered_by_class']}"

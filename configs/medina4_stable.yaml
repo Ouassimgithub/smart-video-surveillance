@@ -1,0 +1,63 @@
+# Smart video surveillance — configuration.
+# Geometry (lines, zones) uses NORMALIZED coordinates in [0, 1]
+# (x = fraction of width, y = fraction of height), so the same config
+# works for any video resolution.
+#
+# An object's position = bottom-center of its box (feet of a person,
+# ground between the wheels of a vehicle).
+# COCO class ids: 0 person, 1 bicycle, 2 car, 3 motorcycle, 5 bus, 7 truck
+
+video:
+  source: data/medina4_stable.mp4          # video file path
+  output_dir: outputs            # results go to outputs/<video>_<model>/
+  max_frames: null               # e.g. 300 to process only the start (quick tests)
+  resize_width: null             # e.g. 960 to speed up CPU inference
+
+model:
+  name: rtdetr-l.pt              # rtdetr-l.pt | yolov8n.pt | yolov8s.pt
+  weights_dir: weights
+  device: auto                   # auto (cuda if available, else cpu) | cpu | cuda:0
+  conf: 0.25                     # low on purpose: ByteTrack uses low-score boxes in its 2nd stage
+  iou: 0.5
+  imgsz: 640
+  classes: [0, 1, 2, 3, 5, 7]    # detected AND tracked: persons and vehicles
+
+tracker:                         # ByteTrack (Roboflow `trackers` package)
+  lost_track_buffer: 30          # frames a lost track is kept alive (occlusions)
+  track_activation_threshold: 0.5  # min confidence to start a new track
+  high_conf_det_threshold: 0.5   # 1st association stage; lower scores go to the 2nd stage
+  minimum_consecutive_frames: 2  # frames before a track gets an ID (removes flicker)
+  minimum_iou_threshold: 0.1
+
+counting:
+  min_crossing_frames: 15        # an object must stay this many frames on the other side of a line
+                                 # to be counted (ignores objects hesitating on the line)
+
+# Geometry for data/medina4_stable.mp4 (Bab Boujloud, Fes). The medina gate is at the bottom left.
+lines:
+  - name: gate_line              # yellow line across the way to the gate: who enters the medina
+    start: [0.20, 0.62]
+    end: [0.60, 1.25]            # ends below the image: people close to the camera have their feet cut
+    classes: [0]                 # persons
+    labels: {"top->bottom": "to gate", "bottom->top": "from gate"}
+  - name: street_line            # line across the street behind the square
+    start: [0.45, 0.56]
+    end: [0.45, 0.72]
+    classes: [1, 2, 3, 5, 7]     # vehicles
+
+zones:
+  - name: plaza                  # blue zone: the whole square in front of the gate
+    polygon: [[0.00, 0.45], [0.725, 0.55], [0.73, 1.00], [0.00, 1.00]]
+    classes: [0]                 # persons only
+    max_objects: 15              # "zone_saturated" alert when MORE than 15 persons are inside
+    forbidden: false
+  - name: works_hole             # red zone: hole of the public works and its surroundings
+    polygon: [[0.735, 0.56], [0.80, 0.53], [0.97, 0.54], [1.00, 0.57], [1.00, 1.00], [0.745, 1.00]]
+    classes: [0]                 # persons only
+    max_objects: null
+    forbidden: true              # "intrusion" alert when a person stays near the hole
+    min_inside_seconds: 1        # ...for at least 1 s (ignores people just touching the border)
+
+alerts:
+  saturation_min_seconds: 1.0    # zone must stay above max_objects this long before alerting
+  cooldown_seconds: 10           # then a saturated zone re-alerts at most every 10 s

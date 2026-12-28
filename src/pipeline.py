@@ -48,12 +48,13 @@ class SurveillancePipeline:
 
         self.lines = [
             LineCounter(l["name"], *to_pixels([l["start"], l["end"]], width, height),
-                        classes=l.get("classes"), **(cfg.get("counting") or {}))
+                        classes=l.get("classes"), labels=l.get("labels"), **(cfg.get("counting") or {}))
             for l in cfg.get("lines", []) or []
         ]
         self.zones = [
             ZoneCounter(z["name"], to_pixels(z["polygon"], width, height), classes=z.get("classes"),
-                        max_objects=z.get("max_objects"), forbidden=z.get("forbidden", False))
+                        max_objects=z.get("max_objects"), forbidden=z.get("forbidden", False),
+                        min_inside_frames=round((z.get("min_inside_seconds") or 0) * fps))
             for z in cfg.get("zones", []) or []
         ]
         self.alerts = AlertManager.from_config(cfg, self.zones, fps)

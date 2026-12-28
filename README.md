@@ -56,8 +56,9 @@ For every frame:
    - `intrusion`: an object of the zone's `classes` enters a zone marked `forbidden` (one alert per object).
 5. **Log** — every line crossing, zone entry and alert is written to SQLite.
 
-Lines, zones, classes and thresholds are set in `config.yaml` with normalized coordinates (0..1).
-The provided geometry is tuned for `pex1.mp4`: yellow line on the crosswalk, blue zone `crosswalk`
+Lines, zones, classes and thresholds use normalized coordinates (0..1). Each video has its own rules in
+`configs/<video name>.yaml`; without such a file, `config.yaml` is used. The pipeline and the dashboard pick
+the right file automatically. The geometry of `config.yaml` is tuned for `pex1.mp4`: yellow line on the crosswalk, blue zone `crosswalk`
 (saturation above 6 persons), red zone `restricted_sidewalk` (demo scenario: persons not allowed).
 
 ### On-screen panel (top-left)
@@ -101,6 +102,27 @@ Outputs go to `outputs/<video>_<model>/`:
 | `restricted_sidewalk` zone (persons only) | 5 entered, max 2 inside at once |
 | Alerts | 2 `zone_saturated` (5.76 s, 25.76 s), 5 `intrusion` |
 | SQLite rows | 50 events (6 line crossings, 44 zone entries), 7 alerts |
+
+## Demo: gate of the old medina of Fes (Bab Boujloud)
+
+Goal: measure how many persons go to the gate, warn when the square is crowded, and warn when somebody stays
+near the hole of the public works. The hand-held video is first stabilized so that lines and zones stay in place:
+
+```bash
+python scripts/stabilize_video.py --source data/medina4.mp4 --output data/medina4_stable.mp4
+python run_pipeline.py --source data/medina4_stable.mp4 --model yolov8n.pt
+```
+
+| Rule (`configs/medina4_stable.yaml`) | System output (35 s, YOLOv8n) |
+|---|---|
+| `gate_line`: persons, `to gate` / `from gate` | 23 / 16 |
+| `street_line`: vehicles, left->right / right->left | 2 / 1 |
+| `plaza`: more than 15 persons for 1 s -> saturation alert | max 20 inside, 2 alerts |
+| `works_hole`: a person stays 1 s near the hole -> intrusion alert | 19 alerts |
+
+These counts are **not yet compared with a manual count**. The camera is at eye level: hidden persons can be
+missed or get a new ID (one person can then raise two alerts). 35 s measure the flow; predicting crowded hours
+would need recordings over several days.
 
 ## Validation against the MOT17 ground truth (persons)
 
@@ -189,6 +211,7 @@ src/pipeline.py          per-frame pipeline: detect -> track -> count -> alerts 
 scripts/prepare_mot17.py MOT17 sequences -> mp4 + gt.txt
 scripts/cache_detections.py  run the model once on a video, save raw detections
 scripts/evaluate_mot17.py    tracking and counting scores against the MOT17 ground truth
-configs/mot17-04.yaml    lines and zones for MOT17-04
+configs/                 rules per video (medina4_stable.yaml, mot17-04.yaml)
+scripts/stabilize_video.py   align a hand-held video on one reference frame
 tests/                   counting and alert rules
 ```

@@ -21,7 +21,7 @@ import cv2
 import pandas as pd
 import streamlit as st
 
-from src.config import load_config, resolve_path
+from src.config import config_path_for, load_config, resolve_path
 from src.database import EventDB, read_table
 
 # src.detector and src.pipeline (PyTorch, Ultralytics) are slow to import: they are loaded
@@ -61,7 +61,7 @@ def render_counters(stats: dict, container) -> None:
         cols[1].metric("Alertes", sum(alerts.values()),
                        help=", ".join(f"{k}: {v}" for k, v in alerts.items()) or "aucune")
         for name, s in (stats.get("lines") or {}).items():
-            dirs = [k for k in s if "->" in k]
+            dirs = [k for k in s if k not in ("total", "by_class")]
             st.markdown(f"**Ligne `{name}`** — franchissements")
             c = st.columns(len(dirs) or 1)
             for i, d in enumerate(dirs):
@@ -125,11 +125,13 @@ videos = sorted(DATA_DIR.glob("*.mp4"))
 if not videos:
     st.error(f"Aucune vidéo .mp4 dans `{DATA_DIR}`. Place une vidéo dans `data/` (voir README).")
     st.stop()
-default_video = resolve_path(CFG["video"]["source"])
+default_video = next((v for v in (resolve_path(CFG["video"].get("demo") or ""),
+                                  resolve_path(CFG["video"]["source"])) if v in videos), videos[0])
 video = st.sidebar.selectbox("Vidéo", videos, format_func=lambda p: p.name,
-                             index=videos.index(default_video) if default_video in videos else 0)
+                             index=videos.index(default_video))
+CFG = load_config(config_path_for(video))  # rules of the selected video
 
-st.sidebar.caption("Règles (config.yaml)")
+st.sidebar.caption(f"Règles ({config_path_for(video)})")
 for z in CFG.get("zones", []) or []:
     rule = "interdite → alerte intrusion" if z.get("forbidden") else (
         f"alerte si > {z['max_objects']} objets" if z.get("max_objects") else "comptage seul")

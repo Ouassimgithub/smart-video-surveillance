@@ -9,6 +9,7 @@ import supervision as sv
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.alerts import AlertManager  # noqa: E402
+from src.config import to_pixels  # noqa: E402
 from src.counter import LineCounter, ZoneCounter  # noqa: E402
 
 NAMES = {0: "person", 2: "car"}
@@ -77,3 +78,25 @@ def test_intrusion_only_for_zone_classes(cls, expected):
     m = AlertManager([z], fps=10)
     n = sum(len(m.check(f, z.update(dets((1, cls, 50, 50)), NAMES, f))) for f in range(5))
     assert n == expected
+
+
+def test_direction_labels_can_be_renamed():
+    line = LineCounter("l", np.array([100, 0]), np.array([100, 200]), labels={"right->left": "to gate"})
+    for f, x in enumerate(range(150, 50, -5)):
+        line.update(dets((1, 0, x, 100)), NAMES, f)
+    assert (line.count("to gate"), line.count("left->right")) == (1, 0)
+
+
+def test_short_stay_in_zone_is_not_an_entry():
+    z = ZoneCounter("z", SQUARE, forbidden=True, min_inside_frames=5)
+    path = [50] * 4 + [150] + [50] * 5  # 4 frames inside, out, then 5 frames inside
+    entries = [f for f, x in enumerate(path) if z.update(dets((1, 0, x, 50)), NAMES, f)]
+    assert entries == [9]
+
+
+def test_line_below_the_frame_counts_feet_cut_by_the_border():
+    start, end = to_pixels([[0.3, 0.6], [0.7, 1.25]], 1000, 1000)
+    line = LineCounter("l", start, end)
+    for f, x in enumerate(range(900, 100, -20)):  # feet stuck on the bottom border
+        line.update(dets((1, 0, x, 1000)), NAMES, f)
+    assert line.total == 1

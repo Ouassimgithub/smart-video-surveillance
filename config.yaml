@@ -9,6 +9,7 @@
 
 video:
   source: data/pex1.mp4          # video file path
+  demo: data/medina4_stable.mp4  # video selected when the dashboard opens (if present)
   output_dir: outputs            # results go to outputs/<video>_<model>/
   max_frames: null               # e.g. 300 to process only the start (quick tests)
   resize_width: null             # e.g. 960 to speed up CPU inference
