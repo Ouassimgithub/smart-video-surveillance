@@ -21,7 +21,7 @@ from src.tracker import Tracker
 ZONE_COLOR = sv.Color.from_hex("#3B82F6")       # blue: normal zone
 FORBIDDEN_COLOR = sv.Color.from_hex("#EF4444")  # red: forbidden zone
 SATURATED_COLOR = sv.Color.from_hex("#F97316")  # orange: zone above its max
-LINE_COLOR = sv.Color.from_hex("#FACC15")       # yellow: counting line
+LINE_COLORS = [(0, 215, 255), (255, 255, 0), (0, 255, 0)]  # BGR, one per line: yellow, cyan, green
 ALERT_DISPLAY_SECONDS = 3.0
 
 
@@ -65,13 +65,6 @@ class SurveillancePipeline:
         self.label_annotator = sv.LabelAnnotator(text_scale=0.5 * s, text_thickness=max(1, int(s)))
         self.trace_annotator = sv.TraceAnnotator(trace_length=40, thickness=max(1, int(2 * s)),
                                                  color_lookup=sv.ColorLookup.TRACK)
-        self.line_annotators = [
-            sv.LineZoneAnnotator(thickness=max(2, int(3 * s)), color=LINE_COLOR,
-                                 text_scale=0.6 * s, text_thickness=max(1, int(2 * s)),
-                                 custom_in_text=l.dir_in, custom_out_text=l.dir_out)
-            for l in self.lines
-        ]
-
         def zone_ann(zone, color):
             return sv.PolygonZoneAnnotator(zone.zone, color=color, thickness=max(2, int(2 * s)),
                                            text_scale=0.6 * s, text_thickness=max(1, int(2 * s)),
@@ -131,14 +124,28 @@ class SurveillancePipeline:
             out = self.trace_annotator.annotate(out, tracked)
             out = self.box_annotator.annotate(out, tracked)
             out = self.label_annotator.annotate(out, tracked, labels)
-        for l, ann in zip(self.lines, self.line_annotators):
-            out = ann.annotate(out, line_counter=l.zone)
+        for i, l in enumerate(self.lines):
+            self._draw_line(out, l, LINE_COLORS[i % len(LINE_COLORS)])
         out = self._draw_text_box(out, self.panel_rows(len(tracked)), (0, 0), (0, 0, 0))
         if self.recent_alerts:
             rows = ["ALERT: " + a["message"] for a in self.recent_alerts[-3:]]
             h = self._row_h() * len(rows) + 12
             out = self._draw_text_box(out, rows, (0, self.height - h), (0, 0, 200))
         return out
+
+    def _draw_line(self, frame, line: LineCounter, color) -> None:
+        """Line with a dark outline; its counts are written above its top end, never over it."""
+        th = max(3, int(5 * self.scale))
+        cv2.line(frame, line.start, line.end, (0, 0, 0), th + 4, cv2.LINE_AA)
+        cv2.line(frame, line.start, line.end, color, th, cv2.LINE_AA)
+        text = f"{line.name}: {line.dir_in} {line.count(line.dir_in)} | {line.dir_out} {line.count(line.dir_out)}"
+        ts, tt = 0.6 * self.scale, max(1, int(2 * self.scale))
+        (w, h), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, ts, tt)
+        x, y = min(line.start, line.end, key=lambda p: p[1])
+        x0 = int(np.clip(x - w // 2, 6, max(6, frame.shape[1] - w - 6)))
+        y0 = max(h + 8, y - 14)
+        cv2.rectangle(frame, (x0 - 6, y0 - h - 6), (x0 + w + 6, y0 + 7), color, -1)
+        cv2.putText(frame, text, (x0, y0), cv2.FONT_HERSHEY_SIMPLEX, ts, (0, 0, 0), tt, cv2.LINE_AA)
 
     def panel_rows(self, n_tracked: int) -> list[str]:
         fps = 1000 / self.last_timings["total_ms"] if self.last_timings.get("total_ms") else 0.0
