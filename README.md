@@ -120,7 +120,18 @@ python run_pipeline.py --source data/medina4_stable.mp4 --model yolov8n.pt
 | `plaza`: more than 15 persons for 1 s -> saturation alert | max 20 inside, 2 alerts |
 | `works_hole`: a person stays 1 s near the hole -> intrusion alert | 19 alerts |
 
-These counts are **not yet compared with a manual count**. The camera is at eye level: hidden persons can be
+Comparison with a manual count (`results/medina4_manual_count.json`), made on a video that shows only the lines,
+after the lines and settings were fixed:
+
+| Crossings | Manual | System (YOLOv8n) |
+|---|---|---|
+| Persons to the gate | 24 | 23 |
+| Persons from the gate | 21 | 16 |
+| Vehicles left->right | 4 | 2 |
+| Vehicles right->left | 1 | 1 |
+
+These are totals: a missed person and a wrong count can cancel out, so they do not prove that each crossing is
+right (the one-by-one check is done on MOT17-04 below). The camera is at eye level: hidden persons can be
 missed or get a new ID (one person can then raise two alerts). 35 s measure the flow; predicting crowded hours
 would need recordings over several days.
 

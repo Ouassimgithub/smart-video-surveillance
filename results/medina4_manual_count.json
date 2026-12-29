@@ -1,0 +1,25 @@
+{
+  "video": "medina4_stable.mp4",
+  "method": "counted by eye once, by one person, on the video with lines only (system results hidden); lines and settings were fixed before the count",
+  "note": "one taxi stopped on street_line at the end of the video is not counted",
+  "manual": {
+    "gate_line": {
+      "to gate": 24,
+      "from gate": 21
+    },
+    "street_line": {
+      "left->right": 4,
+      "right->left": 1
+    }
+  },
+  "yolov8n": {
+    "gate_line": {
+      "to gate": 23,
+      "from gate": 16
+    },
+    "street_line": {
+      "left->right": 2,
+      "right->left": 1
+    }
+  }
+}
