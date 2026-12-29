@@ -151,6 +151,13 @@ Reading: what is detected is almost always a real person (precision), but the sm
 distant or hidden persons (recall). Counting is reliable where people are close and visible, and
 underestimates dense or partly hidden areas. MOT17 validates persons only: its vehicles here are all parked.
 
+## GPU run and benchmark (Colab / Kaggle)
+
+Open [`notebooks/colab_gpu.ipynb`](https://colab.research.google.com/github/Ouassimgithub/smart-video-surveillance/blob/main/notebooks/colab_gpu.ipynb),
+choose a GPU runtime and run the cells in order. It compares RT-DETR and YOLOv8, renders the annotated videos and
+downloads `resultats.zip`: unzip it at the project root to use the results offline in the dashboard.
+`scripts/benchmark.py` writes `results/benchmark.md` and also runs on CPU.
+
 ## Tests
 
 ```bash
