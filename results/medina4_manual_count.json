@@ -21,5 +21,15 @@
       "left->right": 2,
       "right->left": 1
     }
+  },
+  "rtdetr-l": {
+    "gate_line": {
+      "to gate": 27,
+      "from gate": 23
+    },
+    "street_line": {
+      "left->right": 5,
+      "right->left": 2
+    }
   }
 }

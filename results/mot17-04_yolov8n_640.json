@@ -3,8 +3,8 @@
   "model": "yolov8n",
   "imgsz": 640,
   "frames": 1050,
-  "inference_ms": 425.6,
-  "device": "cpu",
+  "inference_ms": 21.6,
+  "device": "cuda:0",
   "tracking": {
     "MOTA": 34.8,
     "IDF1": 48.7,

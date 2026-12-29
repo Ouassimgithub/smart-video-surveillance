@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.config import load_config, resolve_path  # noqa: E402
 from src.detector import Detector  # noqa: E402
 
-WARMUP = 5
+WARMUP = 30
 
 
 def measure_speed(detector: Detector, frames: list) -> dict:

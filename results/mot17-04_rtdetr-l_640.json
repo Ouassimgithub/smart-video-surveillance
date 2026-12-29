@@ -1,0 +1,71 @@
+{
+  "sequence": "mot17-04",
+  "model": "rtdetr-l",
+  "imgsz": 640,
+  "frames": 1050,
+  "inference_ms": 42.1,
+  "device": "cuda:0",
+  "tracking": {
+    "MOTA": 37.8,
+    "IDF1": 44.4,
+    "HOTA": 39.9,
+    "recall": 41.6,
+    "precision": 91.9,
+    "id_switches": 43
+  },
+  "crossings": {
+    "truth": 39,
+    "ours": 44,
+    "correct": 38
+  },
+  "lines": {
+    "line_top": {
+      "gt": {
+        "bottom->top": 5,
+        "top->bottom": 11
+      },
+      "ours": {
+        "bottom->top": 6,
+        "top->bottom": 11
+      }
+    },
+    "line_middle": {
+      "gt": {
+        "bottom->top": 6,
+        "top->bottom": 8
+      },
+      "ours": {
+        "bottom->top": 7,
+        "top->bottom": 8
+      }
+    },
+    "line_bottom": {
+      "gt": {
+        "bottom->top": 4,
+        "top->bottom": 5
+      },
+      "ours": {
+        "bottom->top": 6,
+        "top->bottom": 6
+      }
+    }
+  },
+  "zones": {
+    "walkway": {
+      "mean_inside_gt": 7.5,
+      "mean_inside_ours": 5.7,
+      "mean_abs_error": 1.82,
+      "entered_gt": 20,
+      "entered_ours": 28
+    },
+    "roadway": {
+      "mean_inside_gt": 1.5,
+      "mean_inside_ours": 1.5,
+      "mean_abs_error": 0.04,
+      "entered_gt": 8,
+      "entered_ours": 8
+    }
+  },
+  "unique_persons_gt": 88,
+  "unique_ids_ours": 63
+}

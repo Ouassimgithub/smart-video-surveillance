@@ -123,12 +123,14 @@ python run_pipeline.py --source data/medina4_stable.mp4 --model yolov8n.pt
 Comparison with a manual count (`results/medina4_manual_count.json`), made on a video that shows only the lines,
 after the lines and settings were fixed:
 
-| Crossings | Manual | System (YOLOv8n) |
-|---|---|---|
-| Persons to the gate | 24 | 23 |
-| Persons from the gate | 21 | 16 |
-| Vehicles left->right | 4 | 2 |
-| Vehicles right->left | 1 | 1 |
+| Crossings | Manual | YOLOv8n | RT-DETR-L |
+|---|---|---|---|
+| Persons to the gate | 24 | 23 | 27 |
+| Persons from the gate | 21 | 16 | 23 |
+| Vehicles left->right | 4 | 2 | 5 |
+| Vehicles right->left | 1 | 1 | 2 |
+
+YOLOv8n counts too few crossings and RT-DETR-L too many: it finds more hidden objects but loses their ID more often.
 
 These are totals: a missed person and a wrong count can cancel out, so they do not prove that each crossing is
 right (the one-by-one check is done on MOT17-04 below). The camera is at eye level: hidden persons can be
@@ -168,6 +170,16 @@ Open [`notebooks/colab_gpu.ipynb`](https://colab.research.google.com/github/Ouas
 choose a GPU runtime and run the cells in order. It compares RT-DETR and YOLOv8, renders the annotated videos and
 downloads `resultats.zip`: unzip it at the project root to use the results offline in the dashboard.
 `scripts/benchmark.py` writes `results/benchmark.md` and also runs on CPU.
+
+Results on a Tesla T4, imgsz 640 (details and limits in [`results/benchmark.md`](results/benchmark.md)):
+
+| Model | Detection FPS | mAP50-95 (coco128) | MOT17-04 recall | MOT17-04 IDF1 | Crossings found (of 39) / wrong |
+|---|---|---|---|---|---|
+| YOLOv8n | about 80-100 | 0.447 | 36.8 % | 48.7 | 36 / 5 |
+| YOLOv8s | about 80-100 | 0.590 | 41.8 % | 49.2 | 37 / 4 |
+| RT-DETR-L | 23.5 | 0.654 | 41.6 % | 44.4 | 38 / 6 |
+
+Full pipeline on the medina video (2246x990): 24.4 FPS with YOLOv8n, 17.2 FPS with RT-DETR-L (video at 30 FPS).
 
 ## Tests
 

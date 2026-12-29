@@ -1,0 +1,68 @@
+{
+  "hardware": "Tesla T4",
+  "imgsz": 640,
+  "video": "medina4_stable.mp4",
+  "frames": 200,
+  "models": [
+    {
+      "model": "yolov8n",
+      "params_m": 3.2,
+      "ms_mean": 12.1,
+      "ms_p95": 15.7,
+      "fps": 82.9,
+      "map50_95": 0.447,
+      "map50": 0.606,
+      "person_ap50_95": 0.533,
+      "MOTA": 34.8,
+      "IDF1": 48.7,
+      "HOTA": 40.5,
+      "recall": 36.8,
+      "precision": 94.9,
+      "crossings": {
+        "truth": 39,
+        "ours": 41,
+        "correct": 36
+      }
+    },
+    {
+      "model": "yolov8s",
+      "params_m": 11.2,
+      "ms_mean": 10.1,
+      "ms_p95": 11.7,
+      "fps": 98.8,
+      "map50_95": 0.59,
+      "map50": 0.763,
+      "person_ap50_95": 0.616,
+      "MOTA": 39.0,
+      "IDF1": 49.2,
+      "HOTA": 41.4,
+      "recall": 41.8,
+      "precision": 93.9,
+      "crossings": {
+        "truth": 39,
+        "ours": 41,
+        "correct": 37
+      }
+    },
+    {
+      "model": "rtdetr-l",
+      "params_m": 33.0,
+      "ms_mean": 42.5,
+      "ms_p95": 45.1,
+      "fps": 23.5,
+      "map50_95": 0.654,
+      "map50": 0.849,
+      "person_ap50_95": 0.634,
+      "MOTA": 37.8,
+      "IDF1": 44.4,
+      "HOTA": 39.9,
+      "recall": 41.6,
+      "precision": 91.9,
+      "crossings": {
+        "truth": 39,
+        "ours": 44,
+        "correct": 38
+      }
+    }
+  ]
+}
